@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aspire Leadership Programme — Feedback Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  /* Password gate */
+  body.locked > *:not(#gate) { display: none !important; }
+  #gate { display: none; }
+  body.locked #gate {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    background: #FAFAF7;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  #gate .gate-card {
+    background: #FFFFFF;
+    border: 1px solid #E8E6DE;
+    border-radius: 14px;
+    padding: 36px 32px;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    text-align: center;
+  }
+  #gate .lock-icon {
+    width: 48px; height: 48px;
+    margin: 0 auto 20px;
+    border-radius: 12px;
+    background: #E6F1FB;
+    color: #1F4E79;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  #gate h1 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    font-weight: 500;
+    color: #2A2A28;
+    letter-spacing: -0.005em;
+  }
+  #gate p {
+    margin: 0 0 24px;
+    font-size: 13px;
+    color: #5F5E5A;
+    line-height: 1.55;
+  }
+  #gate input[type="password"] {
+    width: 100%;
+    padding: 11px 14px;
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid #D5D2C7;
+    border-radius: 8px;
+    background: #FAFAF7;
+    color: #2A2A28;
+    text-align: center;
+    letter-spacing: 0.05em;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  #gate input[type="password"]:focus {
+    outline: none;
+    border-color: #1F4E79;
+    background: #FFFFFF;
+  }
+  #gate button {
+    width: 100%;
+    margin-top: 12px;
+    padding: 11px 14px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    background: #2A2A28;
+    color: #FFFFFF;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+  #gate button:hover { background: #1F4E79; }
+  #gate button:active { transform: scale(0.98); }
+  #gate .err {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #A32D2D;
+    min-height: 16px;
+    visibility: hidden;
+  }
+  #gate .err.show { visibility: visible; }
+  #gate .footer-note {
+    margin-top: 22px;
+    font-size: 11px;
+    color: #888780;
+    line-height: 1.5;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  #gate.shake .gate-card { animation: shake 0.35s ease; }
+</style>
+<style>
+  :root {
+    --bg: #FAFAF7;
+    --surface: #FFFFFF;
+    --surface-2: #F5F4EF;
+    --border: #E8E6DE;
+    --border-strong: #D5D2C7;
+    --ink: #2A2A28;
+    --ink-2: #5F5E5A;
+    --ink-3: #888780;
+    --accent: #1F4E79;
+    --accent-soft: #E6F1FB;
+    --c1: #378ADD;
+    --c2: #1D9E75;
+    --de: #BA7517;
+    --uk: #534AB7;
+    --virtual: #888780;
+    --good: #2E7D32;
+    --warn: #BA7517;
+    --bad: #A32D2D;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  /* Header */
+  header.top {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .title-block h1 {
+    margin: 0 0 4px; font-size: 26px; font-weight: 500; letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .title-block p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .meta-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .meta-pill strong { color: var(--ink); font-weight: 500; }
+  .meta-pill .live-count { color: var(--accent); font-weight: 500; }
+
+  /* Filter bar */
+  .filters {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 24px;
+    display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
+  }
+  .filter-group {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .filter-label {
+    font-size: 12px; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    font-weight: 500;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .seg button {
+    border: 0; background: transparent;
+    padding: 6px 14px;
+    font: inherit; font-size: 12px; font-weight: 500;
+    color: var(--ink-2);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button.active { background: var(--ink); color: white; }
+  .seg button .swatch {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .reset-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    padding: 5px 11px;
+    font: inherit; font-size: 12px;
+    color: var(--ink-2);
+    border-radius: 999px;
+    cursor: pointer;
+    margin-left: auto;
+  }
+  .reset-btn:hover { background: var(--surface-2); color: var(--ink); }
+  .filter-hint {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--ink-3);
+    font-size: 11px;
+    cursor: help;
+    border: 1px solid var(--border);
+  }
+  .filter-hint:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    transition: border-color 0.15s;
+  }
+  .metric:hover { border-color: var(--border-strong); }
+  .metric .label {
+    font-size: 12px; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    margin-bottom: 8px;
+  }
+  .metric .value {
+    font-size: 28px; font-weight: 500; line-height: 1;
+    color: var(--ink);
+    cursor: help;
+    display: inline-block;
+    padding-bottom: 2px;
+    border-bottom: 1px dashed transparent;
+    transition: border-color 0.15s;
+  }
+  .metric:hover .value { border-bottom-color: var(--border-strong); }
+  .metric .sub {
+    margin-top: 6px;
+    font-size: 12px; color: var(--ink-2);
+  }
+  .metric .delta {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 12px; font-weight: 500;
+    padding: 1px 6px; border-radius: 4px;
+  }
+  .delta.up { background: #E8F5E9; color: var(--good); }
+  .delta.down { background: #FBEAEA; color: var(--bad); }
+  .delta.flat { background: #F2F2F2; color: var(--ink-2); }
+
+  /* Section headings */
+  h2.section {
+    margin: 36px 0 14px;
+    font-size: 18px; font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.005em;
+  }
+  h2.section .hint {
+    margin-left: 10px;
+    font-size: 12px; font-weight: 400;
+    color: var(--ink-3);
+  }
+
+  /* Grid layouts */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 14px; font-weight: 500;
+    color: var(--ink);
+  }
+  .card .card-sub {
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-bottom: 14px;
+  }
+  .chart-wrap { position: relative; width: 100%; height: 220px; }
+  .chart-wrap.tall { height: 280px; }
+
+  /* Comparison strip */
+  .compare-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .compare-cell {
+    background: var(--surface);
+    padding: 14px 12px;
+    text-align: center;
+    transition: background 0.15s;
+  }
+  .compare-cell:hover { background: var(--surface-2); }
+  .compare-cell .lbl {
+    font-size: 11px; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    margin-bottom: 8px;
+    min-height: 28px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .compare-cell .vals {
+    display: flex; align-items: baseline; justify-content: center; gap: 8px;
+  }
+  .compare-cell .v1 { color: var(--c1); font-weight: 500; font-size: 18px; cursor: help; padding: 2px 4px; border-radius: 4px; }
+  .compare-cell .v1:hover { background: rgba(55, 138, 221, 0.12); }
+  .compare-cell .arrow { color: var(--ink-3); font-size: 11px; }
+  .compare-cell .v2 { color: var(--c2); font-weight: 500; font-size: 18px; cursor: help; padding: 2px 4px; border-radius: 4px; }
+  .compare-cell .v2:hover { background: rgba(29, 158, 117, 0.12); }
+  .compare-cell .d { margin-top: 6px; font-size: 11px; font-weight: 500; cursor: help; }
+  .compare-cell .d.up { color: var(--good); }
+  .compare-cell .d.down { color: var(--bad); }
+  .compare-cell .d.flat { color: var(--ink-3); }
+
+  /* Legend */
+  .legend { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* Themes */
+  .themes { display: flex; flex-direction: column; gap: 10px; }
+  .theme {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex; gap: 14px; align-items: flex-start;
+    cursor: help;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .theme:hover { border-color: var(--accent); background: var(--surface-2); }
+  .theme .icon {
+    flex-shrink: 0;
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 500; font-size: 13px;
+  }
+  .theme .theme-body { flex: 1; min-width: 0; }
+  .theme h4 {
+    margin: 0 0 4px;
+    font-size: 14px; font-weight: 500;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .theme h4 .count-tag {
+    font-size: 11px; font-weight: 500;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .theme h4 .count-tag .c1-pip { color: var(--c1); font-weight: 500; }
+  .theme h4 .count-tag .c2-pip { color: var(--c2); font-weight: 500; }
+  .theme p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+  .theme .hover-hint {
+    font-size: 11px; color: var(--ink-3);
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  /* Verbatim browser */
+  .vb-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font: inherit; font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip:hover { border-color: var(--border-strong); color: var(--ink); }
+  .chip.active { background: var(--ink); color: white; border-color: var(--ink); }
+  .chip .count { margin-left: 5px; opacity: 0.6; font-variant-numeric: tabular-nums; }
+  .quotes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
+  .quote {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .quote.c1 { border-left-color: var(--c1); }
+  .quote.c2 { border-left-color: var(--c2); }
+  .quote-meta {
+    color: var(--ink-3); font-size: 11px;
+    margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .quote-meta .country-tag {
+    font-weight: 500;
+    padding: 1px 5px; border-radius: 3px;
+    text-transform: none; letter-spacing: 0;
+  }
+  .country-tag.de { background: rgba(186, 117, 23, 0.12); color: var(--de); }
+  .country-tag.uk { background: rgba(83, 74, 183, 0.12); color: var(--uk); }
+  .country-tag.virtual { background: rgba(136, 135, 128, 0.15); color: var(--virtual); }
+  .search-input {
+    width: 100%; max-width: 320px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font: inherit; font-size: 13px;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+  .empty-state { padding: 24px; text-align: center; color: var(--ink-3); font-size: 13px; }
+
+  /* Tooltip */
+  #tooltip {
+    position: fixed;
+    z-index: 1000;
+    background: #2A2A28;
+    color: #FFFFFF;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    max-width: 360px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  #tooltip.visible { opacity: 1; transform: translateY(0); }
+  /* When pinned (theme panel mode), allow interaction & scroll inside */
+  #tooltip.pinned { pointer-events: auto; }
+  #tooltip .tip-close {
+    position: absolute;
+    top: 8px; right: 10px;
+    width: 22px; height: 22px;
+    display: none;
+    align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.1);
+    border: 0;
+    border-radius: 4px;
+    color: rgba(255,255,255,0.7);
+    font-size: 14px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  #tooltip .tip-close:hover { background: rgba(255,255,255,0.2); color: #FFFFFF; }
+  #tooltip.pinned .tip-close { display: flex; }
+  #tooltip .tip-title {
+    font-weight: 500; color: #FFFFFF;
+    margin-bottom: 6px; font-size: 12px;
+  }
+  #tooltip .tip-subtitle {
+    color: rgba(255,255,255,0.7);
+    font-size: 11px;
+    margin-bottom: 8px;
+  }
+  #tooltip .tip-row {
+    display: flex; justify-content: space-between;
+    color: rgba(255,255,255,0.85);
+    margin: 3px 0;
+    font-variant-numeric: tabular-nums;
+    gap: 14px;
+  }
+  #tooltip .tip-row .lbl { color: rgba(255,255,255,0.7); }
+  #tooltip .tip-row .val { font-weight: 500; color: #FFFFFF; text-align: right; }
+  #tooltip .tip-divider { height: 1px; background: rgba(255,255,255,0.15); margin: 8px 0; }
+  #tooltip .tip-meta {
+    color: rgba(255,255,255,0.6);
+    font-size: 11px;
+    font-style: italic;
+  }
+  /* Theme tooltip - special wide layout with quote list */
+  #tooltip.theme-mode { max-width: 480px; }
+  #tooltip .tip-quotes {
+    max-height: 380px;
+    overflow-y: auto;
+    margin-top: 4px;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+  }
+  /* Visible scrollbar in theme panel */
+  #tooltip .tip-quotes::-webkit-scrollbar { width: 8px; }
+  #tooltip .tip-quotes::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 4px; }
+  #tooltip .tip-quotes::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 4px; }
+  #tooltip .tip-quotes::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+  #tooltip .tip-quote {
+    background: rgba(255,255,255,0.06);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: rgba(255,255,255,0.92);
+  }
+  #tooltip .tip-quote .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-right: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  #tooltip .tip-quote .tag.c1 { background: rgba(55, 138, 221, 0.25); color: #B5D4F4; }
+  #tooltip .tip-quote .tag.c2 { background: rgba(29, 158, 117, 0.25); color: #9FE1CB; }
+  #tooltip .tip-quote .tag.de { background: rgba(186, 117, 23, 0.25); color: #FAC775; }
+  #tooltip .tip-quote .tag.uk { background: rgba(127, 119, 221, 0.25); color: #AFA9EC; }
+  #tooltip .tip-quote .tag.virtual { background: rgba(180, 178, 169, 0.25); color: #D3D1C7; }
+  #tooltip .tip-quote .qsource { color: rgba(255,255,255,0.55); font-size: 10px; margin-top: 4px; }
+  #tooltip .tip-summary-row {
+    display: flex; gap: 12px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+  }
+  #tooltip .tip-summary-row .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    font-weight: 500;
+  }
+  #tooltip .tip-summary-row .pill .num { color: #FFFFFF; font-size: 12px; }
+
+  /* Footer */
+  footer {
+    margin-top: 60px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--ink-3); font-size: 12px;
+    text-align: center;
+  }
+
+  @media (max-width: 700px) {
+    .wrap { padding: 20px 16px 60px; }
+    .compare-strip { grid-template-columns: 1fr 1fr; }
+    header.top { flex-direction: column; align-items: flex-start; }
+    .filters { flex-direction: column; align-items: stretch; }
+    .filter-group { justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+<script>
+  // Lock body immediately so dashboard doesn't flash before gate appears.
+  // Skip lock if user already unlocked in this browser session.
+  (function () {
+    try {
+      if (sessionStorage.getItem('aspire_unlocked') === '1') return;
+    } catch (e) { /* sessionStorage blocked in some configs — fall through to lock */ }
+    document.body.classList.add('locked');
+  })();
+</script>
+
+<!-- Password gate -->
+<div id="gate" role="dialog" aria-label="Password required" aria-modal="true">
+  <div class="gate-card">
+    <div class="lock-icon" aria-hidden="true">🔒</div>
+    <h1>Aspire Feedback Dashboard</h1>
+    <p>This dashboard contains internal feedback. Enter the access password to continue.</p>
+    <input type="password" id="gate-input" placeholder="Enter password" autocomplete="off" autofocus>
+    <button type="button" id="gate-btn">Unlock dashboard</button>
+    <div class="err" id="gate-err">Incorrect password. Please try again.</div>
+    <div class="footer-note">For access, contact the Aspire programme team.</div>
+  </div>
+</div>
+
+<script>
+  // Gate unlock handler. Password is base64-obscured (not real security — see notes).
+  (function () {
+    const EXPECTED = 'QVNQSVJFQFNFRkUyMDI1'; // base64 of the actual password
+    const input = document.getElementById('gate-input');
+    const btn = document.getElementById('gate-btn');
+    const err = document.getElementById('gate-err');
+    const gate = document.getElementById('gate');
+
+    function tryUnlock() {
+      const entered = (input.value || '').trim();
+      let encoded = '';
+      try { encoded = btoa(entered); } catch (e) { encoded = ''; }
+      if (encoded === EXPECTED) {
+        try { sessionStorage.setItem('aspire_unlocked', '1'); } catch (e) {}
+        document.body.classList.remove('locked');
+        err.classList.remove('show');
+      } else {
+        err.classList.add('show');
+        gate.classList.remove('shake');
+        // re-trigger shake animation
+        void gate.offsetWidth;
+        gate.classList.add('shake');
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    btn.addEventListener('click', tryUnlock);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
+  })();
+</script>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="title-block">
+      <h1>Aspire Leadership Programme</h1>
+      <p>Workshop reflection &amp; feedback dashboard</p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <span class="meta-pill"><strong>38</strong> total respondents</span>
+      <span class="meta-pill"><span class="live-count" id="live-count">38</span> in current view</span>
+    </div>
+  </header>
+
+  <!-- Filter bar -->
+  <div class="filters">
+    <div class="filter-group">
+      <span class="filter-label">Cohort</span>
+      <div class="seg" id="seg-cohort">
+        <button data-val="all" class="active">All</button>
+        <button data-val="c1"><span class="swatch" style="background: var(--c1);"></span>Cohort 1</button>
+        <button data-val="c2"><span class="swatch" style="background: var(--c2);"></span>Cohort 2</button>
+      </div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Workshop location</span>
+      <div class="seg" id="seg-country">
+        <button data-val="all" class="active">All</button>
+        <button data-val="Germany"><span class="swatch" style="background: var(--de);"></span>Germany</button>
+        <button data-val="UK"><span class="swatch" style="background: var(--uk);"></span>UK</button>
+      </div>
+      <span class="filter-hint" title="Compares feedback from sessions delivered in Germany vs UK — different trainer teams in each location">ⓘ</span>
+    </div>
+    <button class="reset-btn" id="reset-btn">Reset filters</button>
+  </div>
+
+  <!-- Summary metrics -->
+  <div class="metrics" id="metrics-row"></div>
+
+  <!-- Side-by-side strip -->
+  <h2 class="section">Cohort comparison <span class="hint" id="strip-hint">All metrics, side by side</span></h2>
+  <div class="legend">
+    <span><span class="dot" style="background: var(--c1);"></span>Cohort 1</span>
+    <span><span class="dot" style="background: var(--c2);"></span>Cohort 2</span>
+  </div>
+  <div class="compare-strip" id="compare-strip"></div>
+
+  <!-- Charts -->
+  <h2 class="section">Quantitative breakdown</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Mean scores by dimension</h3>
+      <p class="card-sub">Side-by-side comparison across all rated dimensions (1–5)</p>
+      <div class="chart-wrap tall"><canvas id="chartMeans" role="img" aria-label="Bar chart comparing mean scores between Cohort 1 and Cohort 2"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Trainer team comparison <span style="font-weight: 400; font-size: 12px; color: var(--ink-3);">· UK vs Germany</span></h3>
+      <p class="card-sub">Different trainer teams led sessions in each location — these are their scores side by side</p>
+      <div class="chart-wrap tall"><canvas id="chartCountry" role="img" aria-label="Bar chart comparing rating dimensions between UK and Germany trainer teams"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Faculty quality distribution</h3>
+      <p class="card-sub">How participants rated faculty content knowledge &amp; design</p>
+      <div class="chart-wrap"><canvas id="chartFaculty" role="img" aria-label="Stacked bar of faculty quality ratings per cohort"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Workshop session breakdown</h3>
+      <p class="card-sub">Response count by workshop, per cohort</p>
+      <div class="chart-wrap"><canvas id="chartWorkshops" role="img" aria-label="Bar chart showing response counts by workshop session"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Themes -->
+  <h2 class="section">Qualitative themes <span class="hint">Click any theme to see every verbatim that drove it</span></h2>
+  <div id="themes-container"></div>
+
+  <!-- Verbatim browser -->
+  <h2 class="section">Verbatim browser <span class="hint">Filter by question, search live, scoped to current filters</span></h2>
+  <input type="text" class="search-input" id="search" placeholder="Search verbatims…">
+  <div class="vb-controls" id="vb-chips"></div>
+  <div class="quotes" id="quotes-grid"></div>
+
+  <footer>
+    Aspire Leadership Programme · Workshop reflection survey · Country derived from workshop schedule
+  </footer>
+</div>
+
+<div id="tooltip" role="tooltip" aria-hidden="true"></div>
+
+<script>
+const DATA = {"stats": {"all": {"n": 38, "workshop_breakdown": {"Workshop 3": 1, "Virtual workshop (field phase) 2": 3, "Workshop 2": 23, "Workshop 1": 11}, "country_breakdown": {"Germany": 20, "Virtual": 3, "UK": 15}, "relevance": {"n": 38, "mean": 4.16, "dist": {"Very": 23, "Extremely": 11, "Moderately": 3, "Slightly": 1}}, "preparedness": {"n": 38, "mean": 4.21, "dist": {"Extremely": 12, "Very": 23, "Moderately": 2, "Slightly": 1}}, "faculty_quality": {"n": 38, "mean": 4.74, "dist": {"Very good": 10, "Excellent": 28}}, "facilitating": {"n": 38, "mean": 4.84, "dist": {"Excellent": 33, "Very good": 4, "Good": 1}}, "location": {"n": 38, "mean": 4.68, "dist": {"5": 28, "4": 8, "3": 2}}}, "cohorts": {"Aspire Cohort 1": {"n": 22, "workshop_breakdown": {"Workshop 3": 1, "Virtual workshop (field phase) 2": 1, "Workshop 2": 12, "Workshop 1": 8}, "country_breakdown": {"Germany": 9, "Virtual": 1, "UK": 12}, "relevance": {"n": 22, "mean": 4.0, "dist": {"Very": 16, "Moderately": 3, "Extremely": 3}}, "preparedness": {"n": 22, "mean": 4.23, "dist": {"Extremely": 6, "Moderately": 1, "Very": 15}}, "faculty_quality": {"n": 22, "mean": 4.59, "dist": {"Very good": 9, "Excellent": 13}}, "facilitating": {"n": 22, "mean": 4.86, "dist": {"Excellent": 19, "Very good": 3}}, "location": {"n": 22, "mean": 4.55, "dist": {"5": 13, "4": 8, "3": 1}}}, "Aspire Cohort 2": {"n": 16, "workshop_breakdown": {"Virtual workshop (field phase) 2": 2, "Workshop 2": 11, "Workshop 1": 3}, "country_breakdown": {"Virtual": 2, "Germany": 11, "UK": 3}, "relevance": {"n": 16, "mean": 4.38, "dist": {"Extremely": 8, "Very": 7, "Slightly": 1}}, "preparedness": {"n": 16, "mean": 4.19, "dist": {"Very": 8, "Moderately": 1, "Extremely": 6, "Slightly": 1}}, "faculty_quality": {"n": 16, "mean": 4.94, "dist": {"Excellent": 15, "Very good": 1}}, "facilitating": {"n": 16, "mean": 4.81, "dist": {"Excellent": 14, "Very good": 1, "Good": 1}}, "location": {"n": 16, "mean": 4.88, "dist": {"5": 15, "3": 1}}}}, "countries": {"Germany": {"n": 20, "workshop_breakdown": {"Workshop 3": 1, "Workshop 2": 11, "Workshop 1": 8}, "country_breakdown": {"Germany": 20}, "relevance": {"n": 20, "mean": 4.2, "dist": {"Very": 12, "Extremely": 6, "Moderately": 2}}, "preparedness": {"n": 20, "mean": 4.4, "dist": {"Extremely": 8, "Very": 12}}, "faculty_quality": {"n": 20, "mean": 4.85, "dist": {"Very good": 3, "Excellent": 17}}, "facilitating": {"n": 20, "mean": 4.85, "dist": {"Excellent": 17, "Very good": 3}}, "location": {"n": 20, "mean": 4.85, "dist": {"5": 17, "4": 3}}}, "UK": {"n": 15, "workshop_breakdown": {"Workshop 2": 12, "Workshop 1": 3}, "country_breakdown": {"UK": 15}, "relevance": {"n": 15, "mean": 4.0, "dist": {"Very": 10, "Moderately": 1, "Extremely": 3, "Slightly": 1}}, "preparedness": {"n": 15, "mean": 4.13, "dist": {"Very": 10, "Extremely": 4, "Slightly": 1}}, "faculty_quality": {"n": 15, "mean": 4.6, "dist": {"Very good": 6, "Excellent": 9}}, "facilitating": {"n": 15, "mean": 4.8, "dist": {"Excellent": 13, "Very good": 1, "Good": 1}}, "location": {"n": 15, "mean": 4.47, "dist": {"5": 9, "3": 2, "4": 4}}}, "Virtual": {"n": 3, "workshop_breakdown": {"Virtual workshop (field phase) 2": 3}, "country_breakdown": {"Virtual": 3}, "relevance": {"n": 3, "mean": 4.67, "dist": {"Extremely": 2, "Very": 1}}, "preparedness": {"n": 3, "mean": 3.33, "dist": {"Very": 1, "Moderately": 2}}, "faculty_quality": {"n": 3, "mean": 4.67, "dist": {"Excellent": 2, "Very good": 1}}, "facilitating": {"n": 3, "mean": 5.0, "dist": {"Excellent": 3}}, "location": {"n": 3, "mean": 4.67, "dist": {"5": 2, "4": 1}}}}, "cohort_country": {"Aspire Cohort 1__Germany": {"n": 9, "workshop_breakdown": {"Workshop 3": 1, "Workshop 1": 8}, "country_breakdown": {"Germany": 9}, "relevance": {"n": 9, "mean": 3.89, "dist": {"Very": 6, "Moderately": 2, "Extremely": 1}}, "preparedness": {"n": 9, "mean": 4.33, "dist": {"Extremely": 3, "Very": 6}}, "faculty_quality": {"n": 9, "mean": 4.67, "dist": {"Very good": 3, "Excellent": 6}}, "facilitating": {"n": 9, "mean": 4.78, "dist": {"Excellent": 7, "Very good": 2}}, "location": {"n": 9, "mean": 4.67, "dist": {"5": 6, "4": 3}}}, "Aspire Cohort 1__UK": {"n": 12, "workshop_breakdown": {"Workshop 2": 12}, "country_breakdown": {"UK": 12}, "relevance": {"n": 12, "mean": 4.08, "dist": {"Very": 9, "Moderately": 1, "Extremely": 2}}, "preparedness": {"n": 12, "mean": 4.25, "dist": {"Very": 9, "Extremely": 3}}, "faculty_quality": {"n": 12, "mean": 4.58, "dist": {"Very good": 5, "Excellent": 7}}, "facilitating": {"n": 12, "mean": 4.92, "dist": {"Excellent": 11, "Very good": 1}}, "location": {"n": 12, "mean": 4.5, "dist": {"5": 7, "3": 1, "4": 4}}}, "Aspire Cohort 1__Virtual": {"n": 1, "workshop_breakdown": {"Virtual workshop (field phase) 2": 1}, "country_breakdown": {"Virtual": 1}, "relevance": {"n": 1, "mean": 4.0, "dist": {"Very": 1}}, "preparedness": {"n": 1, "mean": 3.0, "dist": {"Moderately": 1}}, "faculty_quality": {"n": 1, "mean": 4.0, "dist": {"Very good": 1}}, "facilitating": {"n": 1, "mean": 5.0, "dist": {"Excellent": 1}}, "location": {"n": 1, "mean": 4.0, "dist": {"4": 1}}}, "Aspire Cohort 2__Germany": {"n": 11, "workshop_breakdown": {"Workshop 2": 11}, "country_breakdown": {"Germany": 11}, "relevance": {"n": 11, "mean": 4.45, "dist": {"Extremely": 5, "Very": 6}}, "preparedness": {"n": 11, "mean": 4.45, "dist": {"Extremely": 5, "Very": 6}}, "faculty_quality": {"n": 11, "mean": 5.0, "dist": {"Excellent": 11}}, "facilitating": {"n": 11, "mean": 4.91, "dist": {"Excellent": 10, "Very good": 1}}, "location": {"n": 11, "mean": 5.0, "dist": {"5": 11}}}, "Aspire Cohort 2__UK": {"n": 3, "workshop_breakdown": {"Workshop 1": 3}, "country_breakdown": {"UK": 3}, "relevance": {"n": 3, "mean": 3.67, "dist": {"Very": 1, "Extremely": 1, "Slightly": 1}}, "preparedness": {"n": 3, "mean": 3.67, "dist": {"Extremely": 1, "Very": 1, "Slightly": 1}}, "faculty_quality": {"n": 3, "mean": 4.67, "dist": {"Excellent": 2, "Very good": 1}}, "facilitating": {"n": 3, "mean": 4.33, "dist": {"Excellent": 2, "Good": 1}}, "location": {"n": 3, "mean": 4.33, "dist": {"5": 2, "3": 1}}}, "Aspire Cohort 2__Virtual": {"n": 2, "workshop_breakdown": {"Virtual workshop (field phase) 2": 2}, "country_breakdown": {"Virtual": 2}, "relevance": {"n": 2, "mean": 5.0, "dist": {"Extremely": 2}}, "preparedness": {"n": 2, "mean": 3.5, "dist": {"Very": 1, "Moderately": 1}}, "faculty_quality": {"n": 2, "mean": 5.0, "dist": {"Excellent": 2}}, "facilitating": {"n": 2, "mean": 5.0, "dist": {"Excellent": 2}}, "location": {"n": 2, "mean": 5.0, "dist": {"5": 2}}}}}, "verbatims": {"Aspire Cohort 1": {"shift": [{"text": "Importance of visualisation for team members will increase committment and give support for innovation/creativity/efficiency", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "Spending more time on creativity", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Recognition of my strengths and focusing more on those.", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "more focus on giving a feedack to and coaching of my team members", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Strength Orientation", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Different perspective onthe thinker personalities, empathic listening skills, shifted from self doubt to empowered and motivated", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "I have the ability to identify and access leadership archetypes much more naturally than I had previously perceived, which is a new strength. I see the value in diving deep into understanding the real goal / challenge / problem as opposed to the perceived goal. I feel I have a supportive peer group network I can trust", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Greater understanding of self and why people act as they do", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "I have to concentrate more on my strengths", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Make more time for coaching, the techniques laid out were really useful", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Coaching excerise and feeling during this", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Being more personal", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Focus. Attention. Ability to concentrate and adjust, when needed", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Identified something that could be holding me back.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "balance of work/health to be able to perform longer", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Gave me the opportunity to self reflect,, to recognise, reward and do more of the skills I am great at & known for.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "For me the workshop was a fantastic refresh of lots of things I already saw in my career as a leader.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "To allocate time for reflecting and strategic thinking. Reframing a situation can be incredible powerful. Improving self awareness makes for better leadership. Self care is important.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "aspect1": [{"text": "Reflection with other SEFE leaders across different functions", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "Creativity", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Networking and reconnecting with my fellow colleagues", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "GROW model", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Self reflection on strength", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Learning new tools", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Coaching GROW", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Collaboration within Peergroup", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Feedback - SBII", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Big 4", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Questioning technic (Coaching)", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Coaching", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Selfreflection", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Big 4", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Group work", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Energy Quadrant", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Time to reflect", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Understanding of the different feelings", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Energy mgt", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Self care", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Very good coaches", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Self awareness training", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "aspect2": [{"text": "Building a network of common ground to drive SEFE´s vision", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "Giving room to the people", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Refresh of coaching tools & framework to apply", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Archetypes", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Training of coaching abilities", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Pretty good Team building", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "The big four", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Excellent guidance of Faculty through interventions", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Coaching - GROW", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Grow", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Resilliance", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Understanding leadership styles", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Self care", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Personal care", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Practical excercises", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Networking", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Own mind is extremly important", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "How to deal with triggers", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Conflict resolution", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "reflection & recognition", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "impressive methodological toll kit at Egon Zehnder", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Network - engaging other leaders who are in similar positions to share thoughts and ideas", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "aspect3": [{"text": "Keep focus and create room for innovation", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "The impact by the type I am", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Wolfharts coaching style", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Feedback sesions", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Discussion about team resilience", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Getting familiar with Manchester colleagues", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "SBII model", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Motivation to prioritize my development", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Building trust in a team setting", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Trust equation", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Trust", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "building connections", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Strength", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Grow", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Feedback at the end about my person", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Motivations and strengths", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "networking with our group", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "fantastic group", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "The art of reframing a situation", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "confidence": [{"text": "I strongly believe in myself, more than ever", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "Openess to curious ideas", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Couragious conversations", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Giving and recieving feedback and asking questions, active listening", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Coaching abilities", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Feel more able to create an empowering environment", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "feedback and difficult convesations", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "The ability of listening to learn, showing care and asking questions to generate ideas instead of only offering opinions", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "To be able to give better feedback and coach team", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Trust", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "coaching", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Strength", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Be Open and trustful", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Self insights", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Maintaining energy", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Confidence is not the main point", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "How to deal with conflicts", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Conflict resolution", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "At peace with what I'm good at, but may have previously taken for granted. the feedback session helped massively and I will say NO", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Dealing with conflict. Power of positivity. Knowing what my strengths as a leader are.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "inspire": [{"text": "Make use of this great possibility to grow as a person and company", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "Provides you with the relevant tools", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Don't miss the opportunity!", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Chance to explore yourself", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "very good tools, useful, all tools are be tested by Group work", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "provides excellent tools that can be used daily to lead, develop and have productive conversation to have impact.", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Don't miss out. It is an excellent learning and development opportunity!", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Embrace this with an open mind. You may feel that you know yourself and you know the content already but you will walk away with new skills and a new mindset which will make you a much better leader", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Enables time to gain relevant knowledge and techniques that can actually be applied in day to day work.", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "The learned can really help in all the stressfull topics we currently deal with", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "It is a great event that also allows some strong team building across the organisation", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "recommended", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Many really relevant topics that can be used in practice", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Totally worth it", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "So far a good start to the programme with practical aspects to help one's development.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "great opportunity to reflect yourself and getting some insights on leadership", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "It isn't easy to deal with the own personality but it is helpful", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "It is a great insight in to your strengths and weaknesses and also helps you to navigate these", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Take the course but embrace it! no phone or laptop, embrace and excel", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "You'll get a brillant undestanding of interpersonal relations in particular in workplace environment and will learn better to understand yourself, the others and how jointly to overcome hurdles.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "It’s a highly valuable experience which will unlock mental blockers you perhaps didn’t realise you had which affect you as a leader.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "improve": [{"text": "Keep content foccused ans crisp. Shorten the time.", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "Connection to workbook", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Time management during group activities", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Extended Documentation", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "3 days is a lot of time. Perhaps reduce program to 2 days", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Time between sessions to long - move to 3 months", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "venue", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "I prefer access to slides and e-materials but this is personal", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Nothing specific", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "The sequence in Order with the notes", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "all good", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Timing, More comprehense", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "More balanced group -location wise", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Implementation & respect of the rules of engagement", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "review and establish the value of voice (th singer's session)", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Not much, very good workshop", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "deepen": [{"text": "Discuss more SEFE specific cases => Our most valuable discussion included \"real business\" examples instead of pure theory", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "Creativity examples", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Peer-to-peer feedback sessions", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Team dynamics", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "use of tools: perhaps additional Training Sessions for tools from earlier Workshops", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "listening skills (practive would have been great)", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "I would like to explore more about future leadership journeys - what am I working towards in my career", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "How to identify the mix of less strong big 4 archetypes", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Maybe more on the coaching", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Real experience", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Few more prattical tips", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Energy Quadrant", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "more background / studie results", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "How to deal with automatic triggers", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Mentoring & opportunity to feedback with Wolfhart. an EI Guru", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "How to detect, identify or create sense of purpose and meaning in our work", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "include": [{"text": "Give clear defined time for business break-outs, which everyone can plan better.", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "More interactive group discussions", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Optional assignments for deeper engagement", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Short videos", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Fine", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "More Team Coaching", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Maybe a 1-1 coaching session", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "The \"surprise\"", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "external & fun activities that are relevant", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "more and different feedback (adjustment of self-image and public-image)", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "More mediation and grounding exercises", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "topics": [{"text": "Program is finished", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "How to create room / time for creativity", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "How to apply the learnings to our teams", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Managing relationships with people who have very different views", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Lead other through personality and values", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Career - journey / levels of leadership and how to get there (personal)", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "What traits and skills do successful senior leaders possess and how to identify and tune these", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Trust", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "More on managing stakeholders with different personalities", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Perspective", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Leading in difficult times", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Practical tips for using strengths", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "trust in the prepared programm", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Now I'll get some insights how to use my personality to lead others", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "More on managing excellent performance", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Adapting our leadership to our people, cohort 1 was inwards focused (and needed!) not is time for outwards leadership utilising our open minds.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Differences in leading individuals vs. larger groups", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Dealing with negative feedback   Building trust   Motivating teams", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "final": [{"text": "I´m so grateful to have had this opportunity to grow as a person, expand my network and find some more friends.", "country": "Germany", "workshop": "Workshop 3", "city": "Berlin"}, {"text": "I really appreciated the openness and trust within the group  it created a safe space for honest reflection and learning", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Positive and useful", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Very good Coaching team", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Loved it. Very beneficial. Excellent partnership of presenters.", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "It would be great if all people could stay until the end.", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Brilliant workshop yet again, thank you very much for your commitment to building better leaders at sefe", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Pace and delivery was right and generally fun and enjoyable", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "I think that it works really well to have a mix of people across the different locations as it gives us different perspectives and helps strengthen network", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Too Many participants unwillig to changes before retirement", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Thank you!", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Thanks that I can participate", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Happy to meet all again in October", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Wolfhart and Leonie were great, I personally connected with Wolfhart and found his calmness approach with a motivation to open up really fascinating. I really embraced the course, have taken a lot away with me, reflected and have already taken steps with commitments to enjoy this journey of the course, but also in my working & personal life.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Many thanks for good and caring preparation (flowers in the meeting room)", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "Really excellent workshop with great practitioners. Thank you", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "comments": [{"text": "Great venue and hosting in Manchester", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "all was fine, still find that an external venue would support our transformation better.", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Great facilitators", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Appreciate there are always competing events in major cities but this specific week was particularly busy which meant flights and hotels were very expensive compared to usual. Perhaps consider shifting dates a week either way if this occurs again to avoid the busiest times.", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}], "drop": [{"text": "See above", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "nothing please, Coaching long demo, mayne shorten some questions from the cohort", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "Nothing as all elements were relevant and useful", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "all relevant", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "No dublicates with other Trainings offered", "country": "UK", "workshop": "Workshop 2", "city": "London"}, {"text": "The voice practice", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "3 course lunches!", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "nothing... perhoas exchange 3-course lunch by fingerfood (but keep dinner in the evening)", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}, {"text": "singing exercises", "country": "Germany", "workshop": "Workshop 1", "city": "Berlin"}]}, "Aspire Cohort 2": {"shift": [{"text": "The Role of a Leader in an Innovation Process", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "its getting harder and harder due to lots of new information", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "More appreciation of leadership expectations", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "More self confidence in my way of leadership and what I am already doing. Being more explicit in requiements and correct. Not keep going because no real problem occured..", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "You van and sometime should dial down strenghts", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Self reflection turning into action planning to take further in my business environment", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "The shift was in how to communicate with the team. E.g. from being a go-to person for solutions to asking solution-focused questions.", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Spent more Time for developing my Team.", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Awareness of how to change communication styles to become more effective", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "A lot, this was a live changing experience", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Power of questions", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Thinking more about the leader I am or who I want to be", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "More thinking, less Intuition", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "a lot to unravel when you begin the journey to understand yourself", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "I was stressed, lost and frustrated. This was really hard exercise for me", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "aspect1": [{"text": "What is innovation", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "references to different studies", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Wolfhearts views and opinions", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Take time for thinking and preparation", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Experienced facilitator", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Reconnect with peer group", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Gentle and kind approach", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Team Development Tools", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Solution based questions", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Wolfhart", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Opportunity for self reflecting", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Importamce of feedback", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Feedback techniques", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Reframing /Refelction", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "content", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "emotional intelligence", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "aspect2": [{"text": "What helps and what does not", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "facilitators personality", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Reiteration of feedback importance", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Less focus on reasons but solutions", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Quality of the teaching", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Archetype reglection", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Adjusting the content to the needs", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Feedback Procedure", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Coaching sessions", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Atmosphere", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Getting experience from others", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Power of questions", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Solution based questions", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Pause", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "delivery style", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "self-awareness", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "aspect3": [{"text": "Providing an innovative atmosphere", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "getting to know other leaders", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Relationship developement with cohort", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Explicite communication with follow up", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Openess of peers", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Practicing coaching", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Insightful tools", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Distinguish inner voices", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Understanding core strengths", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Content", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Networking", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Building blocks of trust", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Strength quadrents", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Manage my energy", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "relevance", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "energy", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "confidence": [{"text": "The Role of a Leader in an Innovation process", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Not ready to answer", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Ability to provide effective feedback", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Delegation of Tasks, working already well", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Impactful conversation", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Leading my team, guiding with empowering to find solutions by not given all the answers myself", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Communication with the team members", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Tools for Team Development", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Giving feedback and providing performance reviews", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Feedback, questionning techniques", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Coaching", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Feedback and coaching", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Reflecting myself", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "being mindful of my values and to be kind to myself", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "too early to answer", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "inspire": [{"text": "Practical knowledge that can be put into practice right away", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "To appreciate the significant benefit which can be achieved from small subtle changes", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Practise oriented workshop to learn different tools of Management", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "It is really helpful", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Join even if you are sceptical", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Very helpful for personal and professional development", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Bestpractice Amine experienced Leaders", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Go into it with an open mind and you will reap the rewards", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Relevant, applicable", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Excellent opportunity", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "A great learning experience", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Goes way beyond work life into personal as well, coping mechanisms, looking after self and others", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Great experience in terms of thinking and Networking", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "it should be a mandatory course for managers and leaders", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "I´d rather be silent. I will try to explain that with is not about content, lessons and exams (I did not realize this by myself, but more a coaching exercise", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "improve": [{"text": "no changes", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "explaing in advance what its all about", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Sharing of tools", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Hold us accountable to start and continue with coaching", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "It was great", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Coaching", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Everything is perfect", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Do not know", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Not much to add it was a good worshop", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Potentially be more condensed", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "I am fine with the Concept", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "not much it was a well designed course", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "deepen": [{"text": "no changes", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Mindful exercises", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Feedback with solution question", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Stress management tools", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "More practical business insights and cases", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Feedback practice", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Give even more real life examples as it helps", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "I guess we wont have time", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Some techniques for Building and maintaining trust", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "developing the understanding that some of us may find it very difficult to fully grast the content and the more fluid structure of workshop", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "drop": [{"text": "no changes", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "breakout rooms", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Coaching", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "not much it was a well designed course", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "include": [{"text": "no changes", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "more psychological tests", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "More meditations / stress management tools", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Walking in fresh air for 20 min in a park", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "2nd Dinner", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "not much it was a well designed course", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "topics": [{"text": "Leading changes", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "I rely on organizers", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "How to keep the focus and engagement going longer term", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Integration of AI into team daily work, replacing people.", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Managing strong personalities who are extremely arrogant and sure of themselves", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Maximizing team potential to achieve results, leading the team in times of uncertainty", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Strategical focus", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Difficult coversations", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "How best to keep on track with your goals - how to create accountability", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Managing superiors and their expectations or their misconceptions", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Managing remote teams efficiently where time is already limited", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Unknown", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "100% Trust in your choices", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "looking forward to the next workshops", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "its hard not knowing the what is planned", "country": "UK", "workshop": "Workshop 1", "city": "London"}], "comments": [{"text": "virtual ?", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Local office staff very helpful !", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Thank you reception colleagues for warm welcome and taking good care of participants those 3 days", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Exceeding expectations", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}], "final": [{"text": "it was a great challenge and experience", "country": "Virtual", "workshop": "Virtual workshop (field phase) 2", "city": "Virtual"}, {"text": "Course facilitators continue to be great", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Very helpful process", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Thank you do much- all was amazing!!great job by moderators", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Very good tutors", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Great Time", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Great course that feels like it will have a lasting impression", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Not now", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Well done!", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Really enjoyed the 3 days with our coaches and sefe colleagues", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "All covered already", "country": "Germany", "workshop": "Workshop 2", "city": "Berlin"}, {"text": "Thanks!", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "it was really good to take the time off from consistently busy days and invest in learning - starting with yourself", "country": "UK", "workshop": "Workshop 1", "city": "London"}, {"text": "may be later", "country": "UK", "workshop": "Workshop 1", "city": "London"}]}}, "themes": {"both": [{"id": "b1", "title": "Faculty are the bedrock", "mentions": 42, "c1Count": 24, "c2Count": 18, "supports": [{"text": "facilitators personality", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Virtual"}, {"text": "Course facilitators continue to be great", "cohort": "C2", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Coaching", "cohort": "C2", "q": "drop", "qLabel": "Drop", "country": "Germany"}, {"text": "Experienced facilitator", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Quality of the teaching", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Practicing coaching", "cohort": "C2", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "Hold us accountable to start and continue with coaching", "cohort": "C2", "q": "improve", "qLabel": "Improve", "country": "Germany"}, {"text": "Thank you do much- all was amazing!!great job by moderators", "cohort": "C2", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Gentle and kind approach", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Very good tutors", "cohort": "C2", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Coaching", "cohort": "C2", "q": "improve", "qLabel": "Improve", "country": "Germany"}, {"text": "Coaching sessions", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Wolfhart", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Coaching", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}, {"text": "Really enjoyed the 3 days with our coaches and sefe colleagues", "cohort": "C2", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Feedback and coaching", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}, {"text": "Refresh of coaching tools & framework to apply", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "Wolfharts coaching style", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "more focus on giving a feedack to and coaching of my team members", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "Training of coaching abilities", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "Coaching abilities", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "UK"}, {"text": "Very good Coaching team", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Coaching GROW", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Excellent guidance of Faculty through interventions", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "nothing please, Coaching long demo, mayne shorten some questions from the cohort", "cohort": "C1", "q": "drop", "qLabel": "Drop", "country": "UK"}, {"text": "More Team Coaching", "cohort": "C1", "q": "include", "qLabel": "Newly include", "country": "UK"}, {"text": "Coaching - GROW", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "To be able to give better feedback and coach team", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "UK"}, {"text": "Questioning technic (Coaching)", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Make more time for coaching, the techniques laid out were really useful", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "Coaching", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "coaching", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "UK"}, {"text": "Maybe more on the coaching", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "UK"}, {"text": "Maybe a 1-1 coaching session", "cohort": "C1", "q": "include", "qLabel": "Newly include", "country": "UK"}, {"text": "Great facilitators", "cohort": "C1", "q": "comments", "qLabel": "Venue & logistics", "country": "UK"}, {"text": "Coaching excerise and feeling during this", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "delivery style", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "I´d rather be silent. I will try to explain that with is not about content, lessons and exams (I did not realize this by myself, but more a coaching exercise", "cohort": "C2", "q": "inspire", "qLabel": "Tell a colleague", "country": "UK"}, {"text": "Mentoring & opportunity to feedback with Wolfhart. an EI Guru", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "Germany"}, {"text": "Wolfhart and Leonie were great, I personally connected with Wolfhart and found his calmness approach with a motivation to open up really fascinating. I really embraced the course, have taken a lot away with me, reflected and have already taken steps with commitments to enjoy this journey of the course, but also in my working & personal life.", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Very good coaches", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Really excellent workshop with great practitioners. Thank you", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "Germany"}]}, {"id": "b2", "title": "Coaching frameworks land hardest", "mentions": 22, "c1Count": 15, "c2Count": 7, "supports": [{"text": "Make use of this great possibility to grow as a person and company", "cohort": "C1", "q": "inspire", "qLabel": "Tell a colleague", "country": "Germany"}, {"text": "I´m so grateful to have had this opportunity to grow as a person, expand my network and find some more friends.", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Archetype reglection", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Solution based questions", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Power of questions", "cohort": "C2", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "Power of questions", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Feedback techniques", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Solution based questions", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Refresh of coaching tools & framework to apply", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "GROW model", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Archetypes", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "Coaching GROW", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "SBII model", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "I have the ability to identify and access leadership archetypes much more naturally than I had previously perceived, which is a new strength. I see the value in diving deep into understanding the real goal / challenge / problem as opposed to the perceived goal. I feel I have a supportive peer group network I can trust", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "Feedback - SBII", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Coaching - GROW", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "Big 4", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Grow", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "Trust equation", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "How to identify the mix of less strong big 4 archetypes", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "UK"}, {"text": "Grow", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "I´d rather be silent. I will try to explain that with is not about content, lessons and exams (I did not realize this by myself, but more a coaching exercise", "cohort": "C2", "q": "inspire", "qLabel": "Tell a colleague", "country": "UK"}]}, {"id": "b3", "title": "Peer network is the unexpected gift", "mentions": 30, "c1Count": 23, "c2Count": 7, "supports": [{"text": "Building a network of common ground to drive SEFE´s vision", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "I´m so grateful to have had this opportunity to grow as a person, expand my network and find some more friends.", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Connection to workbook", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "Virtual"}, {"text": "Relationship developement with cohort", "cohort": "C2", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "Openess of peers", "cohort": "C2", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "Reconnect with peer group", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Thank you reception colleagues for warm welcome and taking good care of participants those 3 days", "cohort": "C2", "q": "comments", "qLabel": "Venue & logistics", "country": "Germany"}, {"text": "Networking", "cohort": "C2", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "Really enjoyed the 3 days with our coaches and sefe colleagues", "cohort": "C2", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Networking and reconnecting with my fellow colleagues", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "More interactive group discussions", "cohort": "C1", "q": "include", "qLabel": "Newly include", "country": "UK"}, {"text": "Time management during group activities", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "UK"}, {"text": "Peer-to-peer feedback sessions", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "UK"}, {"text": "I really appreciated the openness and trust within the group  it created a safe space for honest reflection and learning", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Getting familiar with Manchester colleagues", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "very good tools, useful, all tools are be tested by Group work", "cohort": "C1", "q": "inspire", "qLabel": "Tell a colleague", "country": "UK"}, {"text": "Collaboration within Peergroup", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "nothing please, Coaching long demo, mayne shorten some questions from the cohort", "cohort": "C1", "q": "drop", "qLabel": "Drop", "country": "UK"}, {"text": "I have the ability to identify and access leadership archetypes much more naturally than I had previously perceived, which is a new strength. I see the value in diving deep into understanding the real goal / challenge / problem as opposed to the perceived goal. I feel I have a supportive peer group network I can trust", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "building connections", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "I think that it works really well to have a mix of people across the different locations as it gives us different perspectives and helps strengthen network", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Great experience in terms of thinking and Networking", "cohort": "C2", "q": "inspire", "qLabel": "Tell a colleague", "country": "UK"}, {"text": "Group work", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "More balanced group -location wise", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "Germany"}, {"text": "Networking", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "networking with our group", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "Adapting our leadership to our people, cohort 1 was inwards focused (and needed!) not is time for outwards leadership utilising our open minds.", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Wolfhart and Leonie were great, I personally connected with Wolfhart and found his calmness approach with a motivation to open up really fascinating. I really embraced the course, have taken a lot away with me, reflected and have already taken steps with commitments to enjoy this journey of the course, but also in my working & personal life.", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "fantastic group", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "Network - engaging other leaders who are in similar positions to share thoughts and ideas", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}]}, {"id": "b4", "title": "Pacing and materials are the top ask", "mentions": 28, "c1Count": 19, "c2Count": 9, "supports": [{"text": "Keep content foccused ans crisp. Shorten the time.", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "Germany"}, {"text": "Give clear defined time for business break-outs, which everyone can plan better.", "cohort": "C1", "q": "include", "qLabel": "Newly include", "country": "Germany"}, {"text": "Spending more time on creativity", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "Virtual"}, {"text": "Connection to workbook", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "Virtual"}, {"text": "How to create room / time for creativity", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "Virtual"}, {"text": "Take time for thinking and preparation", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Thank you reception colleagues for warm welcome and taking good care of participants those 3 days", "cohort": "C2", "q": "comments", "qLabel": "Venue & logistics", "country": "Germany"}, {"text": "Spent more Time for developing my Team.", "cohort": "C2", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "Great Time", "cohort": "C2", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "I guess we wont have time", "cohort": "C2", "q": "deepen", "qLabel": "Deepen", "country": "Germany"}, {"text": "Managing remote teams efficiently where time is already limited", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Really enjoyed the 3 days with our coaches and sefe colleagues", "cohort": "C2", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Potentially be more condensed", "cohort": "C2", "q": "improve", "qLabel": "Improve", "country": "Germany"}, {"text": "Time management during group activities", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "UK"}, {"text": "Extended Documentation", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "UK"}, {"text": "Short videos", "cohort": "C1", "q": "include", "qLabel": "Newly include", "country": "UK"}, {"text": "3 days is a lot of time. Perhaps reduce program to 2 days", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "UK"}, {"text": "Time between sessions to long - move to 3 months", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "UK"}, {"text": "nothing please, Coaching long demo, mayne shorten some questions from the cohort", "cohort": "C1", "q": "drop", "qLabel": "Drop", "country": "UK"}, {"text": "I prefer access to slides and e-materials but this is personal", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "UK"}, {"text": "Enables time to gain relevant knowledge and techniques that can actually be applied in day to day work.", "cohort": "C1", "q": "inspire", "qLabel": "Tell a colleague", "country": "UK"}, {"text": "Pace and delivery was right and generally fun and enjoyable", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Make more time for coaching, the techniques laid out were really useful", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "Timing, More comprehense", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "UK"}, {"text": "it was really good to take the time off from consistently busy days and invest in learning - starting with yourself", "cohort": "C2", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Time to reflect", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Adapting our leadership to our people, cohort 1 was inwards focused (and needed!) not is time for outwards leadership utilising our open minds.", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "To allocate time for reflecting and strategic thinking. Reframing a situation can be incredible powerful. Improving self awareness makes for better leadership. Self care is important.", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "Germany"}]}, {"id": "b5", "title": "Topic appetite shifts outward in Cohort 2", "mentions": 9, "c1Count": 5, "c2Count": 4, "supports": [{"text": "Managing strong personalities who are extremely arrogant and sure of themselves", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Maximizing team potential to achieve results, leading the team in times of uncertainty", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Managing superiors and their expectations or their misconceptions", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Managing remote teams efficiently where time is already limited", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Lead other through personality and values", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "UK"}, {"text": "What traits and skills do successful senior leaders possess and how to identify and tune these", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "UK"}, {"text": "More on managing stakeholders with different personalities", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "UK"}, {"text": "Now I'll get some insights how to use my personality to lead others", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Adapting our leadership to our people, cohort 1 was inwards focused (and needed!) not is time for outwards leadership utilising our open minds.", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}]}], "c1": [{"id": "c1_1", "title": "Self-knowledge as the throughline", "mentions": 19, "c1Count": 19, "c2Count": 0, "supports": [{"text": "Recognition of my strengths and focusing more on those.", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "Archetypes", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "Strength Orientation", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "Self reflection on strength", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "I have the ability to identify and access leadership archetypes much more naturally than I had previously perceived, which is a new strength. I see the value in diving deep into understanding the real goal / challenge / problem as opposed to the perceived goal. I feel I have a supportive peer group network I can trust", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "Greater understanding of self and why people act as they do", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "How to identify the mix of less strong big 4 archetypes", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "UK"}, {"text": "I have to concentrate more on my strengths", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "I think that it works really well to have a mix of people across the different locations as it gives us different perspectives and helps strengthen network", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Selfreflection", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Strength", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "Strength", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "UK"}, {"text": "Identified something that could be holding me back.", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "Practical tips for using strengths", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Motivations and strengths", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "It is a great insight in to your strengths and weaknesses and also helps you to navigate these", "cohort": "C1", "q": "inspire", "qLabel": "Tell a colleague", "country": "Germany"}, {"text": "To allocate time for reflecting and strategic thinking. Reframing a situation can be incredible powerful. Improving self awareness makes for better leadership. Self care is important.", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "Self awareness training", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Dealing with conflict. Power of positivity. Knowing what my strengths as a leader are.", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}]}, {"id": "c1_2", "title": "Coaching and feedback tools as practical core", "mentions": 23, "c1Count": 23, "c2Count": 0, "supports": [{"text": "Make use of this great possibility to grow as a person and company", "cohort": "C1", "q": "inspire", "qLabel": "Tell a colleague", "country": "Germany"}, {"text": "I´m so grateful to have had this opportunity to grow as a person, expand my network and find some more friends.", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Refresh of coaching tools & framework to apply", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "GROW model", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Feedback sesions", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "Giving and recieving feedback and asking questions, active listening", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "UK"}, {"text": "Peer-to-peer feedback sessions", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "UK"}, {"text": "Coaching GROW", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "SBII model", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "feedback and difficult convesations", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "UK"}, {"text": "Feedback - SBII", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Coaching - GROW", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "Big 4", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "Grow", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "Trust equation", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "To be able to give better feedback and coach team", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "UK"}, {"text": "How to identify the mix of less strong big 4 archetypes", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "UK"}, {"text": "Grow", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "Feedback at the end about my person", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "At peace with what I'm good at, but may have previously taken for granted. the feedback session helped massively and I will say NO", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}, {"text": "Mentoring & opportunity to feedback with Wolfhart. an EI Guru", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "Germany"}, {"text": "more and different feedback (adjustment of self-image and public-image)", "cohort": "C1", "q": "include", "qLabel": "Newly include", "country": "Germany"}, {"text": "Dealing with negative feedback   Building trust   Motivating teams", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}]}, {"id": "c1_3", "title": "Peer network as unexpected gift", "mentions": 23, "c1Count": 23, "c2Count": 0, "supports": [{"text": "Building a network of common ground to drive SEFE´s vision", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "I´m so grateful to have had this opportunity to grow as a person, expand my network and find some more friends.", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "Connection to workbook", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "Virtual"}, {"text": "Networking and reconnecting with my fellow colleagues", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "More interactive group discussions", "cohort": "C1", "q": "include", "qLabel": "Newly include", "country": "UK"}, {"text": "Time management during group activities", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "UK"}, {"text": "Peer-to-peer feedback sessions", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "UK"}, {"text": "I really appreciated the openness and trust within the group  it created a safe space for honest reflection and learning", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Getting familiar with Manchester colleagues", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "very good tools, useful, all tools are be tested by Group work", "cohort": "C1", "q": "inspire", "qLabel": "Tell a colleague", "country": "UK"}, {"text": "Collaboration within Peergroup", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "UK"}, {"text": "nothing please, Coaching long demo, mayne shorten some questions from the cohort", "cohort": "C1", "q": "drop", "qLabel": "Drop", "country": "UK"}, {"text": "I have the ability to identify and access leadership archetypes much more naturally than I had previously perceived, which is a new strength. I see the value in diving deep into understanding the real goal / challenge / problem as opposed to the perceived goal. I feel I have a supportive peer group network I can trust", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "building connections", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "UK"}, {"text": "I think that it works really well to have a mix of people across the different locations as it gives us different perspectives and helps strengthen network", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Group work", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "More balanced group -location wise", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "Germany"}, {"text": "Networking", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "networking with our group", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "Adapting our leadership to our people, cohort 1 was inwards focused (and needed!) not is time for outwards leadership utilising our open minds.", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Wolfhart and Leonie were great, I personally connected with Wolfhart and found his calmness approach with a motivation to open up really fascinating. I really embraced the course, have taken a lot away with me, reflected and have already taken steps with commitments to enjoy this journey of the course, but also in my working & personal life.", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "Germany"}, {"text": "fantastic group", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}, {"text": "Network - engaging other leaders who are in similar positions to share thoughts and ideas", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}]}, {"id": "c1_4", "title": "Energy, self-care, sustainability", "mentions": 10, "c1Count": 10, "c2Count": 0, "supports": [{"text": "The learned can really help in all the stressfull topics we currently deal with", "cohort": "C1", "q": "inspire", "qLabel": "Tell a colleague", "country": "UK"}, {"text": "Self care", "cohort": "C1", "q": "aspect2", "qLabel": "Most valuable #2", "country": "UK"}, {"text": "More balanced group -location wise", "cohort": "C1", "q": "improve", "qLabel": "Improve", "country": "Germany"}, {"text": "Energy Quadrant", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Maintaining energy", "cohort": "C1", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}, {"text": "Energy Quadrant", "cohort": "C1", "q": "deepen", "qLabel": "Deepen", "country": "Germany"}, {"text": "balance of work/health to be able to perform longer", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "Energy mgt", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Self care", "cohort": "C1", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "To allocate time for reflecting and strategic thinking. Reframing a situation can be incredible powerful. Improving self awareness makes for better leadership. Self care is important.", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "Germany"}]}, {"id": "c1_5", "title": "Reframing as a portable skill", "mentions": 5, "c1Count": 5, "c2Count": 0, "supports": [{"text": "Different perspective onthe thinker personalities, empathic listening skills, shifted from self doubt to empowered and motivated", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "I think that it works really well to have a mix of people across the different locations as it gives us different perspectives and helps strengthen network", "cohort": "C1", "q": "final", "qLabel": "Final thought", "country": "UK"}, {"text": "Perspective", "cohort": "C1", "q": "topics", "qLabel": "Topics wanted", "country": "UK"}, {"text": "To allocate time for reflecting and strategic thinking. Reframing a situation can be incredible powerful. Improving self awareness makes for better leadership. Self care is important.", "cohort": "C1", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "The art of reframing a situation", "cohort": "C1", "q": "aspect3", "qLabel": "Most valuable #3", "country": "Germany"}]}], "c2": [{"id": "c2_1", "title": "Faculty calibration to the group", "mentions": 3, "c1Count": 0, "c2Count": 3, "supports": [{"text": "Gentle and kind approach", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Adjusting the content to the needs", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Wolfhart", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}]}, {"id": "c2_2", "title": "Solution-focused questioning as signature", "mentions": 5, "c1Count": 0, "c2Count": 5, "supports": [{"text": "The shift was in how to communicate with the team. E.g. from being a go-to person for solutions to asking solution-focused questions.", "cohort": "C2", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "Solution based questions", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Power of questions", "cohort": "C2", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "Power of questions", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Solution based questions", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}]}, {"id": "c2_3", "title": "Feedback and team development applied", "mentions": 12, "c1Count": 0, "c2Count": 12, "supports": [{"text": "Reiteration of feedback importance", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Ability to provide effective feedback", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}, {"text": "Feedback with solution question", "cohort": "C2", "q": "deepen", "qLabel": "Deepen", "country": "Germany"}, {"text": "Leading my team, guiding with empowering to find solutions by not given all the answers myself", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}, {"text": "Spent more Time for developing my Team.", "cohort": "C2", "q": "shift", "qLabel": "What shifted", "country": "Germany"}, {"text": "Feedback Procedure", "cohort": "C2", "q": "aspect2", "qLabel": "Most valuable #2", "country": "Germany"}, {"text": "Feedback practice", "cohort": "C2", "q": "deepen", "qLabel": "Deepen", "country": "Germany"}, {"text": "Giving feedback and providing performance reviews", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}, {"text": "Feedback, questionning techniques", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}, {"text": "Importamce of feedback", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Feedback techniques", "cohort": "C2", "q": "aspect1", "qLabel": "Most valuable #1", "country": "Germany"}, {"text": "Feedback and coaching", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "Germany"}]}, {"id": "c2_4", "title": "Outward-facing topic appetite", "mentions": 4, "c1Count": 0, "c2Count": 4, "supports": [{"text": "Managing strong personalities who are extremely arrogant and sure of themselves", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Maximizing team potential to achieve results, leading the team in times of uncertainty", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Managing superiors and their expectations or their misconceptions", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}, {"text": "Managing remote teams efficiently where time is already limited", "cohort": "C2", "q": "topics", "qLabel": "Topics wanted", "country": "Germany"}]}, {"id": "c2_5", "title": "Honesty about readiness", "mentions": 3, "c1Count": 0, "c2Count": 3, "supports": [{"text": "Not ready to answer", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "Virtual"}, {"text": "I was stressed, lost and frustrated. This was really hard exercise for me", "cohort": "C2", "q": "shift", "qLabel": "What shifted", "country": "UK"}, {"text": "too early to answer", "cohort": "C2", "q": "confidence", "qLabel": "New confidence", "country": "UK"}]}]}};
+
+const QUESTIONS = [
+  { key: 'shift', label: 'What shifted' },
+  { key: 'aspect1', label: 'Most valuable #1' },
+  { key: 'aspect2', label: 'Most valuable #2' },
+  { key: 'aspect3', label: 'Most valuable #3' },
+  { key: 'confidence', label: 'New confidence areas' },
+  { key: 'inspire', label: 'Tell a colleague' },
+  { key: 'improve', label: 'Improve' },
+  { key: 'deepen', label: 'Deepen' },
+  { key: 'drop', label: 'Drop' },
+  { key: 'include', label: 'Newly include' },
+  { key: 'topics', label: 'Topics wanted' },
+  { key: 'final', label: 'Final thought' },
+  { key: 'comments', label: 'Venue & logistics' },
+];
+
+const THEME_DESCRIPTIONS = {
+  // both
+  'b1': 'Both cohorts return the strongest scores on facilitating style and faculty quality. Wolfhart is named directly in both; Cohort 2 adds Leonie. Words like "gentle," "calmness," "guru" recur.',
+  'b2': 'GROW, SBII, the Big 4 archetypes, and the trust equation surface again and again as most-valuable aspects. These are the takeaways participants name unprompted.',
+  'b3': 'Cross-location cohort composition is praised explicitly. "Fantastic group," "building connections," "reconnecting with my fellow colleagues."',
+  'b4': 'Tighten the duration, share slides and tools in advance, and bridge between workshops more deliberately. Mentioned more in Cohort 1.',
+  'b5': 'Cohort 1 asks for inner work (triggers, meaning, self-awareness). Cohort 2 asks for stakeholder management, remote teams, leading in uncertainty.',
+  // c1
+  'c1_1': 'Strength orientation, archetypes, and recognition of who one is as a leader appear in nearly every shift response. The framing is internal.',
+  'c1_2': 'GROW, SBII, Big 4, and the trust equation named repeatedly. Participants link them directly to intent to use with their teams.',
+  'c1_3': '"Fantastic group," "networking with our group." Cross-location cohort composition praised explicitly.',
+  'c1_4': 'Energy Quadrant, self-care, and work/health balance named as most-valuable aspects and confidence shifts. The wellbeing layer is landing.',
+  'c1_5': '"The art of reframing." "Reframing a situation can be incredible powerful." A craft participants leave with in their own words.',
+  // c2
+  'c2_1': 'A new note: explicit appreciation for facilitators adjusting content to the cohort. The relationship with Wolfhart is warmer, more personal.',
+  'c2_2': '"Solution based questions" surfaces multiple times as most-valuable — Cohort 2 leaves with a sharper, more usable craft.',
+  'c2_3': 'Where Cohort 1 absorbed the tools, Cohort 2 talks about applying them: "guiding with empowering to find solutions."',
+  'c2_4': 'Topic requests pivot from self to system — stakeholders, remote teams, difficult personalities, leading in uncertainty.',
+  'c2_5': '"Too early to answer." "I was stressed, lost and frustrated." Candour suggests trust in the room, not failure of design.'
+};
+
+const C1_KEY = 'Aspire Cohort 1';
+const C2_KEY = 'Aspire Cohort 2';
+const C1_COLOR = '#378ADD';
+const C2_COLOR = '#1D9E75';
+const DE_COLOR = '#BA7517';
+const UK_COLOR = '#534AB7';
+const VIRTUAL_COLOR = '#888780';
+
+const COUNTRY_COLORS = { 'Germany': DE_COLOR, 'UK': UK_COLOR, 'Virtual': VIRTUAL_COLOR };
+const COUNTRY_TAG_CLASS = { 'Germany': 'de', 'UK': 'uk', 'Virtual': 'virtual' };
+
+// State
+let state = { cohort: 'all', country: 'all', question: 'all', search: '' };
+const charts = {};
+
+// ---------- Helpers ----------
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function getStatsForFilter() {
+  const { cohort, country } = state;
+  if (cohort === 'all' && country === 'all') return DATA.stats.all;
+  if (cohort === 'all' && country !== 'all') return DATA.stats.countries[country];
+  if (cohort !== 'all' && country === 'all') {
+    const key = cohort === 'c1' ? C1_KEY : C2_KEY;
+    return DATA.stats.cohorts[key];
+  }
+  // Both specified
+  const key = (cohort === 'c1' ? C1_KEY : C2_KEY) + '__' + country;
+  return DATA.stats.cohort_country[key] || null;
+}
+
+function getCohortStats(c, countryFilter) {
+  // Returns stats for cohort C1 or C2, optionally narrowed to country
+  if (countryFilter === 'all') {
+    return DATA.stats.cohorts[c === 'c1' ? C1_KEY : C2_KEY];
+  }
+  const key = (c === 'c1' ? C1_KEY : C2_KEY) + '__' + countryFilter;
+  return DATA.stats.cohort_country[key] || null;
+}
+
+function getVerbatimsForFilter() {
+  // Returns flat list filtered by COHORT only; location filter is for quant data
+  const out = [];
+  const cohorts = state.cohort === 'all' ? [C1_KEY, C2_KEY]
+                : (state.cohort === 'c1' ? [C1_KEY] : [C2_KEY]);
+  for (const c of cohorts) {
+    const cohortShort = c === C1_KEY ? 'c1' : 'c2';
+    for (const q of QUESTIONS) {
+      const list = (DATA.verbatims[c] && DATA.verbatims[c][q.key]) || [];
+      for (const item of list) {
+        out.push({
+          cohort: cohortShort,
+          q: q.key,
+          qLabel: q.label,
+          text: item.text
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function liveResponseCount() {
+  // Distinct underlying respondents matching filter, derived from stats
+  const s = getStatsForFilter();
+  return s ? s.n : 0;
+}
+
+// ---------- Render: filter buttons ----------
+function bindSeg(id, key) {
+  const seg = document.getElementById(id);
+  seg.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    state[key] = btn.dataset.val;
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+    renderAll();
+  });
+}
+bindSeg('seg-cohort', 'cohort');
+bindSeg('seg-country', 'country');
+document.getElementById('reset-btn').addEventListener('click', () => {
+  state.cohort = 'all'; state.country = 'all'; state.question = 'all'; state.search = '';
+  document.querySelectorAll('#seg-cohort button').forEach(b => b.classList.toggle('active', b.dataset.val === 'all'));
+  document.querySelectorAll('#seg-country button').forEach(b => b.classList.toggle('active', b.dataset.val === 'all'));
+  document.getElementById('search').value = '';
+  renderAll();
+});
+
+// ---------- Render: metric cards ----------
+function renderMetrics() {
+  const s = getStatsForFilter();
+  const row = document.getElementById('metrics-row');
+  document.getElementById('live-count').textContent = s ? s.n : 0;
+
+  if (!s || s.n === 0) {
+    row.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">No responses match this filter combination.</div>';
+    return;
+  }
+
+  const cells = [];
+  const filterCtx = buildFilterCtx();
+  cells.push(metric('Respondents', String(s.n), filterCtx, null, null, tipRespondents(s)));
+
+  const dims = [
+    ['Faculty quality', 'faculty_quality'],
+    ['Facilitating style', 'facilitating'],
+    ['Relevance', 'relevance'],
+    ['Preparedness', 'preparedness'],
+  ];
+  for (const [label, key] of dims) {
+    const m = s[key];
+    if (!m) continue;
+    cells.push(metric(label, m.mean.toFixed(2), '1–5 scale, n=' + m.n, null, null,
+      tipDimension(s, key, label)));
+  }
+
+  row.innerHTML = cells.join('');
+}
+
+function metric(label, value, sub, deltaClass, deltaText, tipPayload) {
+  const delta = deltaClass ? '<span class="delta ' + deltaClass + '">' + deltaText + '</span>' : '';
+  const tipAttr = tipPayload ? 'data-tip="' + encodeTip(tipPayload) + '"' : '';
+  return '<div class="metric"><div class="label">' + escapeHtml(label) +
+    '</div><div class="value" ' + tipAttr + '>' + value + delta +
+    '</div><div class="sub">' + escapeHtml(sub) + '</div></div>';
+}
+
+function buildFilterCtx() {
+  const parts = [];
+  if (state.cohort !== 'all') parts.push(state.cohort === 'c1' ? 'Cohort 1' : 'Cohort 2');
+  if (state.country !== 'all') parts.push(state.country + ' workshops');
+  return parts.length ? parts.join(' · ') : 'All workshops';
+}
+
+function tipRespondents(s) {
+  const rows = [];
+  if (s.workshop_breakdown) {
+    for (const [k, v] of Object.entries(s.workshop_breakdown).sort((a,b)=>b[1]-a[1])) {
+      rows.push({ lbl: k, val: String(v) });
+    }
+  }
+  return { title: 'Respondents in view', subtitle: buildFilterCtx(), rows, meta: 'Source: workshop reflection survey' };
+}
+
+function tipDimension(s, key, prettyName) {
+  const m = s[key];
+  const rows = Object.entries(m.dist).sort((a,b)=>b[1]-a[1]).map(([k, v]) => ({
+    lbl: String(k),
+    val: v + ' (' + Math.round(v / m.n * 100) + '%)'
+  }));
+  return {
+    title: prettyName,
+    subtitle: buildFilterCtx(),
+    rows,
+    meta: 'n=' + m.n + ' · mean ' + m.mean.toFixed(2) + ' on 1–5 scale'
+  };
+}
+
+// ---------- Render: comparison strip ----------
+function renderCompareStrip() {
+  const c1 = getCohortStats('c1', state.country);
+  const c2 = getCohortStats('c2', state.country);
+  // Update the section hint text
+  const stripHint = document.getElementById('strip-hint');
+  if (stripHint) {
+    if (state.country === 'all') stripHint.textContent = 'All metrics, side by side · across both workshop locations';
+    else stripHint.textContent = state.country + ' workshops only · trainer team led ' + state.country + ' sessions';
+  }
+  const dims = [
+    { k: 'relevance', l: 'Relevance' },
+    { k: 'preparedness', l: 'Preparedness' },
+    { k: 'faculty_quality', l: 'Faculty quality' },
+    { k: 'facilitating', l: 'Facilitating style' },
+    { k: 'location', l: 'Venue' },
+  ];
+  const html = dims.map(d => {
+    if (!c1 || !c2 || !c1[d.k] || !c2[d.k]) {
+      return '<div class="compare-cell"><div class="lbl">' + d.l + '</div><div style="color: var(--ink-3); font-size: 12px;">n/a</div></div>';
+    }
+    const v1 = c1[d.k].mean, v2 = c2[d.k].mean;
+    const delta = v2 - v1;
+    let cls = 'flat', sym = '→';
+    if (delta > 0.05) { cls = 'up'; sym = '↑'; }
+    else if (delta < -0.05) { cls = 'down'; sym = '↓'; }
+    const sign = delta > 0 ? '+' : '';
+    const tip1 = encodeTip(tipDimension(c1, d.k, d.l + ' — Cohort 1'));
+    const tip2 = encodeTip(tipDimension(c2, d.k, d.l + ' — Cohort 2'));
+    const tipDelta = encodeTip({
+      title: d.l + ' — change',
+      subtitle: state.country !== 'all' ? 'Scoped to ' + state.country : 'Across both countries',
+      rows: [
+        { lbl: 'Cohort 1', val: v1.toFixed(2) + ' (n=' + c1[d.k].n + ')' },
+        { lbl: 'Cohort 2', val: v2.toFixed(2) + ' (n=' + c2[d.k].n + ')' },
+        { lbl: 'Delta', val: sign + delta.toFixed(2) },
+      ],
+      meta: cls === 'up' ? 'Cohort 2 improved on this dimension'
+          : cls === 'down' ? 'Cohort 2 dropped on this dimension'
+          : 'Effectively unchanged between cohorts'
+    });
+    return '<div class="compare-cell"><div class="lbl">' + d.l + '</div>' +
+      '<div class="vals">' +
+        '<span class="v1" data-tip="' + tip1 + '">' + v1.toFixed(2) + '</span>' +
+        '<span class="arrow">→</span>' +
+        '<span class="v2" data-tip="' + tip2 + '">' + v2.toFixed(2) + '</span>' +
+      '</div>' +
+      '<div class="d ' + cls + '" data-tip="' + tipDelta + '">' + sym + ' ' + sign + delta.toFixed(2) + '</div>' +
+      '</div>';
+  }).join('');
+  document.getElementById('compare-strip').innerHTML = html;
+}
+
+// ---------- Render: themes ----------
+function pickThemeView() {
+  if (state.cohort === 'c1') return 'c1';
+  if (state.cohort === 'c2') return 'c2';
+  return 'both';
+}
+
+function filterThemeSupports(theme) {
+  // Themes are content-driven; location filter does not apply here
+  return theme.supports;
+}
+
+function renderThemes() {
+  const view = pickThemeView();
+  const themes = DATA.themes[view] || [];
+  const html = themes.map((t, i) => {
+    const supports = filterThemeSupports(t);
+    const c1n = supports.filter(s => s.cohort === 'C1').length;
+    const c2n = supports.filter(s => s.cohort === 'C2').length;
+    const total = supports.length;
+    if (total === 0) return ''; // hide themes with no supports under current filter
+
+    const tipPayload = {
+      title: t.title,
+      subtitle: 'What participants actually said',
+      summary: { total, c1: c1n, c2: c2n },
+      quotes: supports.slice(0, 50)
+    };
+    const tipAttr = encodeTip(tipPayload);
+
+    const countTag = total > 0
+      ? '<span class="count-tag">' + total + ' mentions · ' +
+        '<span class="c1-pip">C1: ' + c1n + '</span> · ' +
+        '<span class="c2-pip">C2: ' + c2n + '</span></span>'
+      : '';
+
+    return '<div class="theme" data-tip-mode="theme" data-tip="' + tipAttr + '">' +
+      '<div class="icon">' + (i + 1) + '</div>' +
+      '<div class="theme-body">' +
+        '<h4>' + escapeHtml(t.title) + countTag + '</h4>' +
+        '<p>' + escapeHtml(THEME_DESCRIPTIONS[t.id] || '') + '</p>' +
+        '<div class="hover-hint">Click to see every verbatim that supports this theme →</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  document.getElementById('themes-container').innerHTML = '<div class="themes">' + html + '</div>';
+}
+
+// ---------- Render: verbatim browser ----------
+function renderChips() {
+  const items = getVerbatimsForFilter();
+  const counts = {};
+  for (const it of items) counts[it.q] = (counts[it.q] || 0) + 1;
+  const total = items.length;
+  const chips = ['<button class="chip ' + (state.question === 'all' ? 'active' : '') +
+    '" data-q="all">All<span class="count">' + total + '</span></button>'];
+  for (const q of QUESTIONS) {
+    if (!counts[q.key]) continue;
+    chips.push('<button class="chip ' + (state.question === q.key ? 'active' : '') +
+      '" data-q="' + q.key + '">' + escapeHtml(q.label) +
+      '<span class="count">' + counts[q.key] + '</span></button>');
+  }
+  document.getElementById('vb-chips').innerHTML = chips.join('');
+  document.querySelectorAll('#vb-chips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      state.question = c.dataset.q;
+      renderChips();
+      renderQuotes();
+    });
+  });
+}
+
+function renderQuotes() {
+  let items = getVerbatimsForFilter();
+  if (state.question !== 'all') items = items.filter(i => i.q === state.question);
+  if (state.search) {
+    const s = state.search.toLowerCase();
+    items = items.filter(i => i.text.toLowerCase().includes(s));
+  }
+  if (!items.length) {
+    document.getElementById('quotes-grid').innerHTML = '<div class="empty-state">No responses match the current filters.</div>';
+    return;
+  }
+  const html = items.map(it => {
+    return '<div class="quote ' + it.cohort + '">' +
+      '<div class="quote-meta">' +
+        '<span>' + (it.cohort === 'c1' ? 'Cohort 1' : 'Cohort 2') + '</span>' +
+        '<span>· ' + escapeHtml(it.qLabel) + '</span>' +
+      '</div>' +
+      escapeHtml(it.text) +
+    '</div>';
+  }).join('');
+  document.getElementById('quotes-grid').innerHTML = html;
+}
+
+document.getElementById('search').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  renderQuotes();
+});
+
+// ---------- Charts ----------
+function destroyCharts() {
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
+}
+
+function makeCharts() {
+  destroyCharts();
+  const c1All = getCohortStats('c1', state.country);
+  const c2All = getCohortStats('c2', state.country);
+  const sAll = getStatsForFilter();
+  if (!sAll) return;
+
+  const axisColor = '#5F5E5A';
+  const gridColor = 'rgba(0,0,0,0.06)';
+
+  Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = axisColor;
+
+  // 1. Means by dimension
+  const dimLabels = ['Relevance', 'Preparedness', 'Faculty quality', 'Facilitating', 'Venue'];
+  const dimKeys = ['relevance', 'preparedness', 'faculty_quality', 'facilitating', 'location'];
+  const datasets = [];
+  if (c1All) datasets.push({ label: 'Cohort 1', data: dimKeys.map(k => c1All[k] ? c1All[k].mean : null), backgroundColor: C1_COLOR, borderRadius: 4, barPercentage: 0.7 });
+  if (c2All) datasets.push({ label: 'Cohort 2', data: dimKeys.map(k => c2All[k] ? c2All[k].mean : null), backgroundColor: C2_COLOR, borderRadius: 4, barPercentage: 0.7 });
+
+  charts.means = new Chart(document.getElementById('chartMeans'), {
+    type: 'bar',
+    data: { labels: dimLabels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { min: 3, max: 5, ticks: { stepSize: 0.25, color: axisColor }, grid: { color: gridColor } },
+        x: { ticks: { color: axisColor, maxRotation: 0 }, grid: { display: false } }
+      },
+      plugins: {
+        legend: { display: true, position: 'top', labels: { boxWidth: 10, boxHeight: 10, padding: 14, font: { size: 12 } } },
+        tooltip: {
+          backgroundColor: '#2A2A28', padding: 10, cornerRadius: 6, displayColors: true,
+          callbacks: {
+            label: (ctx) => {
+              const cohort = ctx.dataset.label === 'Cohort 1' ? c1All : c2All;
+              const m = cohort && cohort[dimKeys[ctx.dataIndex]];
+              return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(2) + (m ? ' (n=' + m.n + ')' : '');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // 2. Trainer team comparison (UK vs Germany) — mean scores across dimensions
+  // This stays fixed (ignores filters) because the whole point is to compare the two trainer teams
+  const trainerDimLabels = ['Relevance', 'Preparedness', 'Faculty quality', 'Facilitating', 'Venue'];
+  const trainerDimKeys = ['relevance', 'preparedness', 'faculty_quality', 'facilitating', 'location'];
+  const ukStats = DATA.stats.countries['UK'];
+  const deStats = DATA.stats.countries['Germany'];
+  const trainerDatasets = [
+    {
+      label: 'Germany team (n=' + (deStats ? deStats.n : 0) + ')',
+      data: trainerDimKeys.map(k => deStats && deStats[k] ? deStats[k].mean : null),
+      backgroundColor: DE_COLOR, borderRadius: 4, barPercentage: 0.7
+    },
+    {
+      label: 'UK team (n=' + (ukStats ? ukStats.n : 0) + ')',
+      data: trainerDimKeys.map(k => ukStats && ukStats[k] ? ukStats[k].mean : null),
+      backgroundColor: UK_COLOR, borderRadius: 4, barPercentage: 0.7
+    }
+  ];
+  charts.country = new Chart(document.getElementById('chartCountry'), {
+    type: 'bar',
+    data: { labels: trainerDimLabels, datasets: trainerDatasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { min: 3, max: 5, ticks: { stepSize: 0.25, color: axisColor }, grid: { color: gridColor } },
+        x: { ticks: { color: axisColor, maxRotation: 0, font: { size: 11 } }, grid: { display: false } }
+      },
+      plugins: {
+        legend: { position: 'top', labels: { boxWidth: 10, boxHeight: 10, padding: 12, font: { size: 11 } } },
+        tooltip: {
+          backgroundColor: '#2A2A28', padding: 10, cornerRadius: 6,
+          callbacks: {
+            label: (ctx) => {
+              const stats = ctx.datasetIndex === 0 ? deStats : ukStats;
+              const m = stats && stats[trainerDimKeys[ctx.dataIndex]];
+              return ctx.dataset.label.split(' (')[0] + ': ' + ctx.parsed.y.toFixed(2) + (m ? ' (n=' + m.n + ')' : '');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // 3. Faculty quality distribution
+  const facLevels = ['Excellent', 'Very good', 'Good'];
+  const facColors = ['#1F4E79', '#85B7EB', '#D3D1C7'];
+  const facData = facLevels.map(l => [
+    (c1All && c1All.faculty_quality && c1All.faculty_quality.dist[l]) || 0,
+    (c2All && c2All.faculty_quality && c2All.faculty_quality.dist[l]) || 0
+  ]);
+  charts.faculty = new Chart(document.getElementById('chartFaculty'), {
+    type: 'bar',
+    data: {
+      labels: ['Cohort 1', 'Cohort 2'],
+      datasets: facLevels.map((l, i) => ({ label: l, data: facData[i], backgroundColor: facColors[i], borderRadius: 4, barPercentage: 0.5 }))
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, ticks: { color: axisColor }, grid: { color: gridColor } },
+        y: { stacked: true, ticks: { color: axisColor }, grid: { display: false } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, padding: 12, font: { size: 12 } } },
+        tooltip: {
+          backgroundColor: '#2A2A28', padding: 10, cornerRadius: 6,
+          callbacks: {
+            label: (ctx) => {
+              const cohort = ctx.dataIndex === 0 ? c1All : c2All;
+              const total = (cohort && cohort.faculty_quality) ? cohort.faculty_quality.n : 0;
+              const pct = total > 0 ? Math.round(ctx.parsed.x / total * 100) : 0;
+              return ctx.dataset.label + ': ' + ctx.parsed.x + ' of ' + total + ' (' + pct + '%)';
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // 4. Workshop breakdown
+  const wsOrder = ['Workshop 1', 'Workshop 2', 'Workshop 3', 'Virtual workshop (field phase) 2'];
+  const wsLabels = ['Workshop 1', 'Workshop 2', 'Workshop 3', 'Virtual (FP2)'];
+  const wsDatasets = [];
+  if (c1All) wsDatasets.push({ label: 'Cohort 1', data: wsOrder.map(w => (c1All.workshop_breakdown && c1All.workshop_breakdown[w]) || 0), backgroundColor: C1_COLOR, borderRadius: 4, barPercentage: 0.7 });
+  if (c2All) wsDatasets.push({ label: 'Cohort 2', data: wsOrder.map(w => (c2All.workshop_breakdown && c2All.workshop_breakdown[w]) || 0), backgroundColor: C2_COLOR, borderRadius: 4, barPercentage: 0.7 });
+  charts.workshops = new Chart(document.getElementById('chartWorkshops'), {
+    type: 'bar',
+    data: { labels: wsLabels, datasets: wsDatasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 2, color: axisColor }, grid: { color: gridColor } },
+        x: { ticks: { color: axisColor, font: { size: 11 } }, grid: { display: false } }
+      },
+      plugins: {
+        legend: { position: 'top', labels: { boxWidth: 10, boxHeight: 10, padding: 12, font: { size: 12 } } },
+        tooltip: { backgroundColor: '#2A2A28', padding: 10, cornerRadius: 6 }
+      }
+    }
+  });
+}
+
+// ---------- Tooltip ----------
+const tooltipEl = document.getElementById('tooltip');
+function encodeTip(payload) {
+  return escapeHtml(JSON.stringify(payload));
+}
+function decodeTip(attr) {
+  return JSON.parse(attr.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+}
+
+function renderTooltipContent(payload, mode) {
+  let html = '';
+  if (mode === 'theme') {
+    html += '<button class="tip-close" aria-label="Close" type="button">×</button>';
+  }
+  html += '<div class="tip-title">' + escapeHtml(payload.title) + '</div>';
+  if (payload.subtitle) html += '<div class="tip-subtitle">' + escapeHtml(payload.subtitle) + '</div>';
+
+  if (mode === 'theme' && payload.quotes) {
+    const sum = payload.summary || { total: 0, c1: 0, c2: 0 };
+    html += '<div class="tip-summary-row">' +
+      '<span class="pill"><span class="num">' + sum.total + '</span> total</span>' +
+      '<span class="pill" style="background: rgba(55,138,221,0.15);"><span class="num">' + sum.c1 + '</span> C1</span>' +
+      '<span class="pill" style="background: rgba(29,158,117,0.15);"><span class="num">' + sum.c2 + '</span> C2</span>' +
+    '</div>';
+    html += '<div class="tip-quotes">';
+    for (const q of payload.quotes) {
+      html += '<div class="tip-quote">' +
+        '<span class="tag ' + q.cohort.toLowerCase() + '">' + q.cohort + '</span>' +
+        escapeHtml(q.text) +
+        '<div class="qsource">' + escapeHtml(q.qLabel) + '</div>' +
+      '</div>';
+    }
+    html += '</div>';
+  } else if (payload.rows) {
+    for (const r of payload.rows) {
+      html += '<div class="tip-row"><span class="lbl">' + escapeHtml(r.lbl) + '</span><span class="val">' + escapeHtml(r.val) + '</span></div>';
+    }
+  }
+  if (payload.meta) {
+    html += '<div class="tip-divider"></div><div class="tip-meta">' + escapeHtml(payload.meta) + '</div>';
+  }
+  return html;
+}
+
+function positionTooltip(x, y) {
+  const padding = 12;
+  const w = tooltipEl.offsetWidth;
+  const h = tooltipEl.offsetHeight;
+  let left = x + 14;
+  let top = y + 14;
+  if (left + w > window.innerWidth - padding) left = x - w - 14;
+  if (top + h > window.innerHeight - padding) top = Math.max(padding, y - h - 14);
+  if (top < padding) top = padding;
+  tooltipEl.style.left = left + 'px';
+  tooltipEl.style.top = top + 'px';
+}
+
+function hideTooltip() {
+  tooltipEl.classList.remove('visible', 'pinned', 'theme-mode');
+  tooltipEl.setAttribute('aria-hidden', 'true');
+}
+
+// Hover behaviour — only for NON-theme tips (simple numeric tooltips)
+document.addEventListener('mouseover', (e) => {
+  if (tooltipEl.classList.contains('pinned')) return; // ignore hovers while a theme panel is pinned
+  const target = e.target.closest('[data-tip]');
+  if (!target) return;
+  const mode = target.getAttribute('data-tip-mode');
+  if (mode === 'theme') return; // themes are click-to-open, not hover
+  try {
+    const payload = decodeTip(target.getAttribute('data-tip'));
+    tooltipEl.classList.remove('theme-mode');
+    tooltipEl.innerHTML = renderTooltipContent(payload, null);
+    tooltipEl.classList.add('visible');
+    tooltipEl.setAttribute('aria-hidden', 'false');
+    positionTooltip(e.clientX, e.clientY);
+  } catch (err) {
+    console.error('Tooltip parse error', err);
+  }
+});
+document.addEventListener('mousemove', (e) => {
+  if (!tooltipEl.classList.contains('visible')) return;
+  if (tooltipEl.classList.contains('pinned')) return; // pinned panels stay put
+  positionTooltip(e.clientX, e.clientY);
+});
+document.addEventListener('mouseout', (e) => {
+  if (tooltipEl.classList.contains('pinned')) return;
+  const target = e.target.closest('[data-tip]');
+  if (!target) return;
+  const related = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-tip]');
+  if (related === target) return;
+  hideTooltip();
+});
+
+// Click behaviour — themes pin open
+document.addEventListener('click', (e) => {
+  // Close button inside pinned tooltip
+  if (e.target.closest('.tip-close')) {
+    hideTooltip();
+    return;
+  }
+  // Theme card → pin
+  const themeTarget = e.target.closest('[data-tip-mode="theme"][data-tip]');
+  if (themeTarget) {
+    try {
+      const payload = decodeTip(themeTarget.getAttribute('data-tip'));
+      tooltipEl.classList.add('theme-mode', 'pinned', 'visible');
+      tooltipEl.innerHTML = renderTooltipContent(payload, 'theme');
+      tooltipEl.setAttribute('aria-hidden', 'false');
+      positionTooltip(e.clientX, e.clientY);
+    } catch (err) {
+      console.error('Tooltip parse error', err);
+    }
+    e.stopPropagation();
+    return;
+  }
+  // Clicking outside a pinned tooltip closes it (but ignore clicks inside the tooltip itself)
+  if (tooltipEl.classList.contains('pinned') && !e.target.closest('#tooltip')) {
+    hideTooltip();
+  }
+});
+
+// Escape key closes pinned panel
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && tooltipEl.classList.contains('pinned')) {
+    hideTooltip();
+  }
+});
+
+// ---------- Master render ----------
+function renderAll() {
+  renderMetrics();
+  renderCompareStrip();
+  renderThemes();
+  renderChips();
+  renderQuotes();
+  makeCharts();
+}
+
+// initial
+renderAll();
+</script>
+</body>
+</html>
